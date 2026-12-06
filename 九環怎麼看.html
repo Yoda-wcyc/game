@@ -223,27 +223,30 @@ function ringSVG(o){const W=340,C=170,R=118,r=31;let s='<svg viewBox="0 0 '+W+' 
 // ── ① 認環：九張卡放進圓圈（點卡→點位置）──
 function r1Draw(i,rev){const r=ROUNDS[i];const got=state.pl;
  const cardOf=function(slot){const c=(got['s'+slot]||[])[0];return c?LINKS.filter(function(L){return L.id===c;})[0]:null;};
- const fig=ringSVG({txt:function(k){const L=cardOf(k);return [NUM[k],L?L.short:'？'];},
-   ring:function(k){if(rev){const L=cardOf(k);return L&&L.idx===k+1?'#5fcf8a':'#e57878';}return state.plSel?'#e0a526':'var(--rline)';},
-   click:rev?null:function(k){return 'rgSlot('+k+','+i+')';},cap:rev?'':'先點下面一張卡，再點圓圈上的位置'});
+ const fig=ringSVG({txt:function(k){const L=cardOf(k);return [NUM[k],L?L.short:'？',R1GIVEN[k]?'#8fb8ff':''];},
+   fill:function(k){return R1GIVEN[k]?'rgba(143,184,255,0.16)':'var(--rnode)';},
+   ring:function(k){if(R1GIVEN[k])return '#8fb8ff';if(rev){const L=cardOf(k);return L&&L.idx===k+1?'#5fcf8a':'#e57878';}return state.plSel?'#e0a526':'var(--rline)';},
+   click:rev?null:function(k){return 'rgSlot('+k+','+i+')';},cap:rev?'藍框＝示範（不計分）':'藍框＝已放好的示範；先點下面一張卡，再點圓圈上的位置'});
  const used={};Object.keys(got).forEach(function(k){got[k].forEach(function(c){used[c]=1;});});
  const pool=r.cards.filter(function(c){return !used[c[0]];});
  const poolH=rev?'':'<div class="pl-pool">'+(pool.length?pool.map(function(c){return '<div class="pl-card'+(state.plSel===c[0]?' sel':'')+'" onclick="rgCard(\''+c[0]+'\','+i+')">'+c[1]+'</div>';}).join(''):'<div class="t-label" style="font-size:12px">都放好了 —— 按「檢查」</div>')+'</div>';
  return fig+poolH;}
 function rgCard(id,i){state.plSel=(state.plSel===id?null:id);renderRing(i);}
-function rgSlot(k,i){const key='s'+k;
+// 示範環（①就業、⑥通膨＝兩個半圈的起點）：開場先放好、鎖住、不計分
+const R1GIVEN={0:'employment',5:'inflation'},R1N=9-Object.keys(R1GIVEN).length;
+function rgSlot(k,i){const key='s'+k;if(R1GIVEN[k])return;
  if(state.plSel){Object.keys(state.pl).forEach(function(s){state.pl[s]=state.pl[s].filter(function(c){return c!==state.plSel;});});state.pl[key]=[state.plSel];state.plSel=null;}
  else if(state.pl[key]&&state.pl[key].length)state.pl[key]=[];
  renderRing(i);}
 function rgCount(){let n=0;Object.keys(state.pl).forEach(function(k){n+=state.pl[k].length;});return n;}
-function rgOk(){let ok=0;for(let k=0;k<9;k++){if((state.pl['s'+k]||[])[0]===LINKS[k].id)ok++;}return ok;}
-function renderRing(i){const r=ROUNDS[i];if(state.plFor!==i){state.plFor=i;state.pl={};state.plSel=null;}
+function rgOk(){let ok=0;for(let k=0;k<9;k++){if(!R1GIVEN[k]&&(state.pl['s'+k]||[])[0]===LINKS[k].id)ok++;}return ok;}
+function renderRing(i){const r=ROUNDS[i];if(state.plFor!==i){state.plFor=i;state.pl={};state.plSel=null;Object.keys(R1GIVEN).forEach(function(k){state.pl['s'+k]=[R1GIVEN[k]];});}
  G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+'<div class="round-q t-main" style="font-size:15px">'+r.q+'</div>'+r1Draw(i,false)+note(r)
   +'<div class="btnrow">'+(rgCount()===9?'<button class="continue-btn" onclick="rgCheck('+i+')">檢查</button>':'')+btnGive(i)+'</div>');}
-function rgCheck(i){const r=ROUNDS[i],ok=rgOk();if(ok===9)state.score++;
+function rgCheck(i){const r=ROUNDS[i],ok=rgOk();if(ok===R1N)state.score++;
  G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+r1Draw(i,true)
-  +'<div class="feedback" style="color:'+(ok===9?'#a5d6a7':'#ffcc80')+';min-height:auto;font-size:13.5px">放對 '+ok+'/9 環'+(ok===9?'':'（紅框那幾環放錯了）')+'</div>'
-  +okBox((ok===9?'':'正確順序：'+LINKS.map(nm).join(' → ')+' → 回到①<br><br>')+r.fbOk)+'<button class="continue-btn" onclick="record('+i+')">繼續 ›</button>');}
+  +'<div class="feedback" style="color:'+(ok===R1N?'#a5d6a7':'#ffcc80')+';min-height:auto;font-size:13.5px">放對 '+ok+'/'+R1N+' 環'+(ok===R1N?'':'（紅框那幾環放錯了）')+'</div>'
+  +okBox((ok===R1N?'':'正確順序：'+LINKS.map(nm).join(' → ')+' → 回到①<br><br>')+r.fbOk)+'<button class="continue-btn" onclick="record('+i+')">繼續 ›</button>');}
 
 // ── ② 熱度≠景氣：⑥通膨的讀數由你拉 ──
 const R2=LINKS.filter(function(L){return L.id==='inflation';})[0];
@@ -292,7 +295,9 @@ function scOf(id){return SCEN.filter(function(s){return s.id===id;})[0];}
 function stepTxt(t){return t.replace(/（[^）]*）/g,'').replace(/——.*$/,'').trim();}
 function setScen(id){CUR=id;const r=ROUNDS[4],sc=scOf(id),n=sc.steps.length;
  r.items=sc.steps.map(function(st){return stepTxt(st.t);});
- r.shuffle=r.items.map(function(_,k){return (k+2)%n;});
+ // 頭尾兩張先放好（示範、鎖住、不計分），只排中間；中間整段輪轉一格＝每張都不在原位
+ const m=n-2;r.lock=[0,n-1];
+ r.shuffle=r.items.map(function(_,k){return k===0||k===n-1?k:1+(k%m);});
  r.fbOk='起火點 <b>'+sc.from+'</b>：'+sc.steps.map(function(st){return st.t.split('：')[0];}).join(' → ')+'。<br>骨牌沿著鍊條的方向往下倒，一環推一環。<br><span style="opacity:.8">這是條件推演，不是預測。</span>';
  state.so=r.shuffle.slice();}
 function scPick(id){setScen(id);if(window.soDraw)window.soDraw();}
@@ -316,8 +321,11 @@ const OFF={inflation:'通膨月增守在低檔，或 Fed 不升、市場不再�
  credit:'殖利率往上時公司債利差不動，企業發債照樣有人接',
  orders:'ISM 新訂單守在 55 上（12/1 開出 56.9），客戶庫存還低',
  employment:'初領沒有連 4 週大升、非農沒有連兩月轉負'};
-const R6L=SCEN.map(function(s){return [s.id,s.from+'<br><span style="opacity:.75;font-size:11.5px">'+s.label+'</span>'];});
-const R6R=['credit','employment','inflation','orders','assets'].map(function(id){return [id,OFF[id]];});
+// 小圖示：左＝環主題、右＝訊號內容；同一對不共用圖示，免得洩答
+const R6IL={inflation:'🛒',assets:'🏠',credit:'🏦',orders:'📦',employment:'👷'},R6IR={inflation:'🧊',assets:'📉',credit:'📏',orders:'📈',employment:'📋'};
+function r6Ic(e){return '<span aria-hidden="true" style="margin-right:4px">'+e+'</span>';}
+const R6L=SCEN.map(function(s){return [s.id,r6Ic(R6IL[s.id]||'')+s.from+'<br><span style="opacity:.75;font-size:11.5px">'+s.label+'</span>'];});
+const R6R=['credit','employment','inflation','orders','assets'].map(function(id){return [id,r6Ic(R6IR[id])+OFF[id]];});
 
 const OPENING={sky:'sky-storm',bg:'range',label:'序',title:'九個環，現在轉得順不順？',quotes:function(){return [
  '總經報告 §02 把經濟畫成一條鍊：<br><b>前五環是引擎</b>——有薪水、有人花錢、有訂單、有獲利、再投資；<br><b>後四環是煞車</b>——通膨、利率、信用、資產價格，<br>最後再接回就業。',
@@ -329,7 +337,7 @@ const ROUNDS=[
  title:'九個環，各在哪個位置？',
  text:'鍊條順時針轉：<br>①～⑤ 是引擎半圈，⑥～⑨ 是煞車半圈，⑨ 再接回 ①。',
  so:'引擎：薪水 → 消費 → 訂單 → 獲利 → 投資與招聘。<br>煞車：需求太熱 → 通膨 → 利率 → 借錢成本 → 資產價格。',
- q:'把九張卡放進圓圈的位置',
+ q:'①、⑥ 已經放好，把其他七環放進去',
  cards:[['credit','信用與流動性'],['employment','就業與薪資'],['assets','資產價格與財富效應'],['orders','企業營收與訂單'],['inflation','通膨'],
   ['capex','資本支出與招聘'],['consumption','家庭所得與消費'],['fed','Fed 政策與利率'],['earnings','企業獲利與利潤率']],
  note:'⑨ 資產價格會回頭影響就業和消費，所以這是一個圈，不是一條線。',
@@ -368,7 +376,7 @@ const ROUNDS=[
  title:'從一環開始出問題，接下來倒哪一環？',
  text:'報告列了五個起火點。<br>先選一個，再把骨牌照倒下的順序排好。',
  so:'一環出事，會沿著鍊條往下一環傳。<br>預設是 ⑥ 通膨：這期煞車半圈最貼近的走法。',
- q:'選起火點，再照倒下順序排（先倒的在上，按住一列拖動）：',
+ q:'選起火點；第一張和最後一張已經放好，把中間照倒下順序排（先倒的在上，按住一列拖動）：',
  pre:scChooser,fig:r5Fig,init:function(){setScen('inflation');},items:[],shuffle:[],
  note:'換起火點，順序也跟著換。',
  fbOk:''},
@@ -526,28 +534,31 @@ function slDone(i){const r=ROUNDS[i];const ok=r.correct(state.sv);if(ok)state.sc
 function soDown(e,k){const row=e.currentTarget,list=row.parentNode,rows=[].slice.call(list.children);
  const h=rows.length>1?rows[1].getBoundingClientRect().top-rows[0].getBoundingClientRect().top:row.offsetHeight;
  const y0=e.clientY;let to=k;row.setPointerCapture(e.pointerId);row.classList.add('sel');row.style.zIndex=5;row.style.position='relative';
- function mv(ev){const dy=ev.clientY-y0;to=Math.max(0,Math.min(rows.length-1,k+Math.round(dy/h)));
+ const lk=window.soLock||[];let lo=0,hi=rows.length-1;while(lk.indexOf(lo)>=0)lo++;while(lk.indexOf(hi)>=0)hi--;
+ function mv(ev){const dy=ev.clientY-y0;to=Math.max(lo,Math.min(hi,k+Math.round(dy/h)));
    row.style.transform='translateY('+dy+'px)';
    rows.forEach(function(r2,j){if(j===k)return;let sh=0;if(k<to&&j>k&&j<=to)sh=-h;if(k>to&&j<k&&j>=to)sh=h;r2.style.transition='transform .15s';r2.style.transform=sh?'translateY('+sh+'px)':'';});}
  function up(){row.removeEventListener('pointermove',mv);row.removeEventListener('pointerup',up);row.removeEventListener('pointercancel',up);
    const v=state.so.splice(k,1)[0];state.so.splice(to,0,v);if(window.soDraw)window.soDraw();}
  row.addEventListener('pointermove',mv);row.addEventListener('pointerup',up);row.addEventListener('pointercancel',up);e.preventDefault();}
-function soBody(r,marks){return '<div class="st-list"'+(marks?'':' style="touch-action:none"')+'>'+state.so.map(function(v,k){
+function soBody(r,marks){const lk=r.lock||[];return '<div class="st-list"'+(marks?'':' style="touch-action:none"')+'>'+state.so.map(function(v,k){
+  if(lk.indexOf(k)>=0)return '<div class="st-row" style="border:1px dashed #8fb8ff;background:rgba(143,184,255,0.12);cursor:default"><b style="color:#8fb8ff">'+(k+1)+'</b><span>'+r.items[v]+' <span style="font-size:11px;color:#8fb8ff">示範</span></span></div>';
   let cls='st-row';
   if(marks)cls+=(v===k?' right':' wrong');
   return '<div class="'+cls+'"'+(marks?'':' style="touch-action:none;cursor:grab;user-select:none" onpointerdown="soDown(event,'+k+')"')+'><b>'+(k+1)+'</b><span>'+r.items[v]+'</span></div>';}).join('')+'</div>';}
 function renderSort(i){const r=ROUNDS[i];
  if(state.soFor!==i){state.soFor=i;if(r.init)r.init();state.so=r.shuffle.slice();state.soSel=null;}
+ window.soLock=r.lock||[];
  function draw(){G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+'<div class="round-q t-main" style="font-size:15px">'+r.q+'</div>'
    +(r.pre?r.pre():'')+(r.fig?'<div id="r5fig">'+r.fig(0)+'</div>':'')+soBody(r)+note(r)
    +'<div class="btnrow"><button class="continue-btn" onclick="soCheck('+i+')">檢查</button>'+btnGive(i)+'</div>');}
  window.soDraw=draw;draw();}
-function soCheck(i){const r=ROUNDS[i];let ok=0;state.so.forEach(function(v,k){if(v===k)ok++;});
- if(ok===r.items.length)state.score++;
+function soCheck(i){const r=ROUNDS[i],lk=r.lock||[],need=r.items.length-lk.length;let ok=0;state.so.forEach(function(v,k){if(v===k&&lk.indexOf(k)<0)ok++;});
+ if(ok===need)state.score++;
  window.soDraw=null;
  G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+(r.fig?'<div id="r5fig">'+r.fig(0)+'</div>':'')+soBody(r,true)
-  +'<div class="feedback" style="color:'+(ok===r.items.length?'#a5d6a7':'#ffcc80')+';min-height:auto;font-size:13.5px">排對 '+ok+'/'+r.items.length+' 格</div>'
-  +okBox((ok===r.items.length?'':'正確順序由上到下：<br>'+r.items.map(function(t,k){return (k+1)+'　'+t;}).join('<br>')+'<br><br>')+r.fbOk)+'<button class="continue-btn" onclick="record('+i+')">繼續 ›</button>');
+  +'<div class="feedback" style="color:'+(ok===need?'#a5d6a7':'#ffcc80')+';min-height:auto;font-size:13.5px">排對 '+ok+'/'+need+' 格</div>'
+  +okBox((ok===need?'':'正確順序由上到下：<br>'+r.items.map(function(t,k){return (k+1)+'　'+t;}).join('<br>')+'<br><br>')+r.fbOk)+'<button class="continue-btn" onclick="record('+i+')">繼續 ›</button>');
  if(r.fig)r5Play();}
 
 // ── 連連看 ──
