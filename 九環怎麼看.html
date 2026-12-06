@@ -124,10 +124,14 @@ input[type=range].gsl::-moz-range-track{height:8px;border-radius:4px;background:
 /* 轉向動畫＝報告 chain_ring_md.py 的 ck-flow／ck-slip 原樣 */
 @keyframes ck-flow{to{stroke-dashoffset:-60}}
 @keyframes ck-flow-rev{to{stroke-dashoffset:60}}
-@keyframes ck-slip{0%{stroke-dashoffset:0}45%{stroke-dashoffset:-42}55%{stroke-dashoffset:-22}100%{stroke-dashoffset:-60}}
+/* 打滑：報告版 ck-slip 是「頓一下但淨前進 -60」；遊戲照 Yoda 要的「來回抖、不前進」淨位移 0 */
+@keyframes ck-slip{0%,100%{stroke-dashoffset:0}15%{stroke-dashoffset:-9}25%{stroke-dashoffset:-3}40%{stroke-dashoffset:-11}55%{stroke-dashoffset:2}70%{stroke-dashoffset:-7}85%{stroke-dashoffset:1}}
 .ck-spin-fwd{animation:ck-flow var(--spin-dur,2.4s) linear infinite}
 .ck-spin-rev{animation:ck-flow-rev var(--spin-dur,2.4s) linear infinite}
 .ck-spin-slip{animation:ck-slip calc(var(--spin-dur,2.4s) * 1.6) ease-in-out infinite}
+.r4demo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;font-size:12.5px;color:var(--rsub);margin:4px 0 2px}
+.r4demo button{font:inherit;padding:3px 10px;border-radius:999px;border:1px dashed var(--rline);background:transparent;color:var(--rtx);cursor:pointer}
+.r4demo button.on{border-style:solid;font-weight:700}
 @media (prefers-reduced-motion:reduce){.ck-spin-fwd,.ck-spin-rev,.ck-spin-slip{animation:none!important}}
 .rg-lab{fill:var(--rsub);font-size:10.5px}
 .rg-t1{fill:var(--rtx);font-size:11px}
@@ -269,8 +273,12 @@ function r3Fig(sel,rev){return ringSVG({txt:function(k,L){return [nm(L),L.heat];
 // ── ④ 轉得順不順：九環＋報告的流動虛線（#ck-flowring／applySpin）；作答前靜止，作答後才照報告轉向動 ──
 function r4Fig(play){const cls=play?(SPIN.spin==='順轉'?'ck-spin-fwd':(SPIN.spin==='逆轉'?'ck-spin-rev':'ck-spin-slip')):'';
  return ringSVG({txt:function(k,L){return [nm(L),L.heat,heatColor(L.heat)];},ring:function(k,L){return heatColor(L.heat);},
-  extra:'<circle cx="170" cy="170" r="118" fill="none" stroke="var(--rtx)" stroke-width="1.4" stroke-dasharray="3 9" opacity=".55"'+(cls?' class="'+cls+'"':'')+'/>',
-  cap:play?'報告上的轉向：<b>'+SPIN.spin+'</b>（虛線＝鍊條在轉；動一下、退一下＝打滑）':'圈內數字＝熱度、框色照熱度；鍊條先停著，選完再看它怎麼轉'});}
+  extra:'<circle cx="170" cy="170" r="118" fill="none" stroke="var(--rtx)" stroke-width="1.4" stroke-dasharray="3 9" opacity=".55" id="r4chain"'+(cls?' class="'+cls+'"':'')+'/>',
+  cap:play?'報告上的轉向：<b>'+SPIN.spin+'</b>（虛線＝鍊條在轉；原地抖、不前進＝打滑）':'圈內數字＝熱度、框色照熱度；鍊條先停著，可先按下面試看三種轉法（不算作答），選完才播本期的'
+   +'<div class="r4demo">看三種轉法：'+[['順轉','ck-spin-fwd'],['逆轉','ck-spin-rev'],['打滑','ck-spin-slip']].map(function(b){return '<button type="button" onclick="r4Demo(this,\''+b[1]+'\')">'+b[0]+'</button>';}).join('')+'</div>'});}
+// 示範只換虛線動法、不送出答案；三顆都能按，不洩漏本期是哪一種
+function r4Demo(btn,cls){const c=document.getElementById('r4chain');if(c)c.setAttribute('class',cls);
+ [].forEach.call(btn.parentNode.children,function(b){b.classList.toggle('on',b===btn);});}
 // ── ④ 轉得順不順：翻牌揭曉 ──
 function r4Reveal(){const chip=function(t){const c=t==='順轉'?'#ff6b7d':t==='逆轉'?'#7fd0a0':'#c9c9d1';return '<span class="tchip" style="color:'+c+';border-color:'+c+'">'+t+'</span>';};
  let h='<div class="rc" style="text-align:left;padding:0.6rem 0.8rem">';
