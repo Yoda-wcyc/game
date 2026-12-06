@@ -121,6 +121,14 @@ input[type=range].gsl::-moz-range-track{height:8px;border-radius:4px;background:
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .rc{--rbg:#ffffff;--rbd:rgba(0,0,0,0.14);--rtx:#1d2330;--rsub:#5d6675;--rnode:#f2f3f7;--rline:rgba(0,0,0,0.3);--eng:#b45f00;--brk:#1f5fbf}}
 :root[data-theme="light"] .rc{--rbg:#ffffff;--rbd:rgba(0,0,0,0.14);--rtx:#1d2330;--rsub:#5d6675;--rnode:#f2f3f7;--rline:rgba(0,0,0,0.3);--eng:#b45f00;--brk:#1f5fbf}
 .rg-svg{width:100%;max-width:360px;display:block;margin:0 auto;height:auto}
+/* 轉向動畫＝報告 chain_ring_md.py 的 ck-flow／ck-slip 原樣 */
+@keyframes ck-flow{to{stroke-dashoffset:-60}}
+@keyframes ck-flow-rev{to{stroke-dashoffset:60}}
+@keyframes ck-slip{0%{stroke-dashoffset:0}45%{stroke-dashoffset:-42}55%{stroke-dashoffset:-22}100%{stroke-dashoffset:-60}}
+.ck-spin-fwd{animation:ck-flow var(--spin-dur,2.4s) linear infinite}
+.ck-spin-rev{animation:ck-flow-rev var(--spin-dur,2.4s) linear infinite}
+.ck-spin-slip{animation:ck-slip calc(var(--spin-dur,2.4s) * 1.6) ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ck-spin-fwd,.ck-spin-rev,.ck-spin-slip{animation:none!important}}
 .rg-lab{fill:var(--rsub);font-size:10.5px}
 .rg-t1{fill:var(--rtx);font-size:11px}
 .rg-t2{fill:var(--rtx);font-size:13px;font-weight:700}
@@ -191,11 +199,11 @@ function nm(L){return NUM[L.idx-1]+L.short;}
 
 // 九環圓圈（共用）：o.txt(i,L)＝圈內兩行；o.fill(i,L)；o.ring(i,L)＝外框色；o.click(i,L)＝onclick 字串
 function ringSVG(o){const W=340,C=170,R=118,r=31;let s='<svg viewBox="0 0 '+W+' '+W+'" class="rg-svg" role="img" aria-label="九環圓圈">';
- const pos=function(i){const a=(-70+i*40)*Math.PI/180;return [C+R*Math.cos(a),C+R*Math.sin(a)];};
+ const pos=function(i){const a=(-70+i*40)*Math.PI/180,d=R+(o.out?o.out(i,LINKS[i]):0);return [C+d*Math.cos(a),C+d*Math.sin(a)];};
  // 兩個半圈底色弧
  const arc=function(a0,a1,col){const p0=[C+R*Math.cos(a0*Math.PI/180),C+R*Math.sin(a0*Math.PI/180)],p1=[C+R*Math.cos(a1*Math.PI/180),C+R*Math.sin(a1*Math.PI/180)];
    return '<path d="M'+p0[0].toFixed(1)+','+p0[1].toFixed(1)+' A'+R+','+R+' 0 '+((a1-a0)>180?1:0)+' 1 '+p1[0].toFixed(1)+','+p1[1].toFixed(1)+'" fill="none" stroke="'+col+'" stroke-width="10" stroke-linecap="round" opacity=".35"/>';};
- s+=arc(-70,90,'var(--eng)')+arc(130,250,'var(--brk)');
+ s+=arc(-70,90,'var(--eng)')+arc(130,250,'var(--brk)')+(o.extra||'');
  s+='<path d="M'+(C-30)+',30 Q'+C+',14 '+(C+30)+',30" fill="none" stroke="var(--rsub)" stroke-width="1.4" marker-end="url(#rgar)"/>';
  s+='<defs><marker id="rgar" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8Z" fill="var(--rsub)"/></marker></defs>';
  s+='<text x="'+C+'" y="12" text-anchor="middle" class="rg-lab">⑨ 接回 ①</text>';
@@ -258,6 +266,11 @@ function r3Fig(sel,rev){return ringSVG({txt:function(k,L){return [nm(L),L.heat];
   ring:function(k,L){if(rev)return HOT.indexOf(L.id)>=0?'#5fcf8a':(sel.indexOf(L.id)>=0?'#e57878':'var(--rline)');return sel.indexOf(L.id)>=0?'#e0a526':'var(--rline)';},
   click:rev?null:function(k,L){return 'hsPick(\''+L.id+'\')';},cap:'圈內數字＝熱度（'+ASOF+' 報告）；點一下選、再點一下取消'});}
 
+// ── ④ 轉得順不順：九環＋報告的流動虛線（#ck-flowring／applySpin）；作答前靜止，作答後才照報告轉向動 ──
+function r4Fig(play){const cls=play?(SPIN.spin==='順轉'?'ck-spin-fwd':(SPIN.spin==='逆轉'?'ck-spin-rev':'ck-spin-slip')):'';
+ return ringSVG({txt:function(k,L){return [nm(L),L.heat,heatColor(L.heat)];},ring:function(k,L){return heatColor(L.heat);},
+  extra:'<circle cx="170" cy="170" r="118" fill="none" stroke="var(--rtx)" stroke-width="1.4" stroke-dasharray="3 9" opacity=".55"'+(cls?' class="'+cls+'"':'')+'/>',
+  cap:play?'報告上的轉向：<b>'+SPIN.spin+'</b>（虛線＝鍊條在轉；動一下、退一下＝打滑）':'圈內數字＝熱度、框色照熱度；鍊條先停著，選完再看它怎麼轉'});}
 // ── ④ 轉得順不順：翻牌揭曉 ──
 function r4Reveal(){const chip=function(t){const c=t==='順轉'?'#ff6b7d':t==='逆轉'?'#7fd0a0':'#c9c9d1';return '<span class="tchip" style="color:'+c+';border-color:'+c+'">'+t+'</span>';};
  let h='<div class="rc" style="text-align:left;padding:0.6rem 0.8rem">';
@@ -275,6 +288,18 @@ function setScen(id){CUR=id;const r=ROUNDS[4],sc=scOf(id),n=sc.steps.length;
  r.fbOk='起火點 <b>'+sc.from+'</b>：'+sc.steps.map(function(st){return st.t.split('：')[0];}).join(' → ')+'。<br>骨牌沿著鍊條的方向往下倒，一環推一環。<br><span style="opacity:.8">這是條件推演，不是預測。</span>';
  state.so=r.shuffle.slice();}
 function scPick(id){setScen(id);if(window.soDraw)window.soDraw();}
+// 九環上的骨牌：作答前只亮起火點；檢查後照報告 runScen 的做法，依 steps 順序一環一環斷（熱度→100、甩出圈外）
+function r5Fig(nb){const sc=scOf(CUR),bk={};sc.steps.slice(0,nb).forEach(function(st){st.ids.forEach(function(id){bk[id]=1;});});
+ const fire=sc.steps[0].ids[0];
+ return ringSVG({txt:function(k,L){return bk[L.id]?[nm(L),'斷 100',heatColor(100)]:(nb===0&&L.id===fire?[nm(L),'起火',heatColor(100)]:[nm(L),L.heat]);},
+  ring:function(k,L){return bk[L.id]||(nb===0&&L.id===fire)?heatColor(100):'var(--rline)';},
+  out:function(k,L){return bk[L.id]?14:0;},
+  cap:nb===0?'起火點：'+sc.from+'（倒的順序要你排）':(nb>=sc.steps.length?'倒完了：'+sc.steps.length+' 環':'第 '+nb+' 張骨牌：'+sc.steps[nb-1].t)});}
+let R5T=null;
+function r5Play(){if(R5T)clearInterval(R5T);const t0=Date.now(),n=scOf(CUR).steps.length;let last=-1;
+ R5T=setInterval(function(){const el=document.getElementById('r5fig');if(!el){clearInterval(R5T);R5T=null;return;}
+  const k=Math.min(n,1+Math.floor((Date.now()-t0)/1100));if(k!==last){last=k;el.innerHTML=r5Fig(k);}
+  if(k>=n){clearInterval(R5T);R5T=null;}},100);}
 function scChooser(){return '<div class="sc-row">'+SCEN.map(function(s){return '<button class="sc-btn'+(s.id===CUR?' on':'')+'" onclick="scPick(\''+s.id+'\')">'+s.from+'<br><span>'+s.label+'</span></button>';}).join('')+'</div>';}
 
 // ── ⑥ 沒走成的訊號：起火點 ↔ 什麼出現代表這條路沒走成（報告 off_ramp 縮寫） ──
@@ -305,7 +330,6 @@ const ROUNDS=[
 {type:'slider',sky:'sky-valley',bg:'range',label:'熱度 · 拉拉看',short:'熱度≠景氣',
  title:'熱度高，是景氣好嗎？',
  text:'熱度不是景氣好壞，是<b>離斷裂多近</b>。<br>太冷會失速，太熱會過熱——兩端都危險。',
- so:'p＝（讀數 − 冷門檻）÷（熱門檻 − 冷門檻）。<br>熱度＝100 ×（1 − 2 × p 離最近那端的距離）。<br>p 小於 0.40＝失速端，大於 0.60＝過熱端，中間＝均衡。',
  q:'把 ⑥ 通膨的讀數拉到最安全的區（均衡）',
  slider:{min:10,max:90,step:1,init:Math.round(R2.now*20),ans:50,lo:'冷（0.5%）',hi:'熱（4.5%）'},
  fig:r2Fig,vlab:r2Lab,correct:function(x){return calcHeat(r2Now(x),R2.cold,R2.hot).side==='均衡';},
@@ -328,7 +352,7 @@ const ROUNDS=[
  text:'只看<b>領先環</b>的傳導方向：<br>順轉過半＝順轉；逆轉過半＝逆轉；都沒過半＝打滑。',
  so:'陷阱：熱度的箭頭 ↑↓ 不算。<br>熱度往上是離斷裂更近，不代表需求在縮。',
  q:'領先環的傳導方向：'+SPIN.lead.map(function(L){return NUM[L.idx-1]+L.transmit;}).join('、')+'<br><span style="font-size:13px;opacity:.85">（熱度箭頭：'+SPIN.lead.map(function(L){return NUM[L.idx-1]+L.trend;}).join(' ')+'）</span><br>整條鍊是？',
- bets:[['順轉','順轉'],['逆轉','逆轉'],['打滑','打滑']],betOk:SPIN.spin,
+ fig:r4Fig,bets:[['順轉','順轉'],['逆轉','逆轉'],['打滑','打滑']],betOk:SPIN.spin,
  reveal:r4Reveal(),
  revealTxt:'領先 '+SPIN.n+' 環：順轉 '+SPIN.fwd+'、減速 '+SPIN.slip+'、逆轉 '+SPIN.rev+'。<br>順轉要超過 '+(SPIN.n/2)+' 個才算過半，'+SPIN.fwd+' 個沒過；逆轉也沒過半 → <b>'+SPIN.spin+'</b>。<br>方向還沒反，是推力不夠。'},
 // ── 5 骨牌倒下 · sort（先選起火點）──
@@ -337,7 +361,7 @@ const ROUNDS=[
  text:'報告列了五個起火點。<br>先選一個，再把骨牌照倒下的順序排好。',
  so:'一環出事，會沿著鍊條往下一環傳。<br>預設是 ⑥ 通膨：這期煞車半圈最貼近的走法。',
  q:'選起火點，再照倒下順序排（先倒的在上，按住一列拖動）：',
- pre:scChooser,init:function(){setScen('inflation');},items:[],shuffle:[],
+ pre:scChooser,fig:r5Fig,init:function(){setScen('inflation');},items:[],shuffle:[],
  note:'換起火點，順序也跟著換。',
  fbOk:''},
 // ── 6 沒走成的訊號 · match ──
@@ -507,15 +531,16 @@ function soBody(r,marks){return '<div class="st-list"'+(marks?'':' style="touch-
 function renderSort(i){const r=ROUNDS[i];
  if(state.soFor!==i){state.soFor=i;if(r.init)r.init();state.so=r.shuffle.slice();state.soSel=null;}
  function draw(){G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+'<div class="round-q t-main" style="font-size:15px">'+r.q+'</div>'
-   +(r.pre?r.pre():'')+soBody(r)+note(r)
+   +(r.pre?r.pre():'')+(r.fig?'<div id="r5fig">'+r.fig(0)+'</div>':'')+soBody(r)+note(r)
    +'<div class="btnrow"><button class="continue-btn" onclick="soCheck('+i+')">檢查</button>'+btnGive(i)+'</div>');}
  window.soDraw=draw;draw();}
 function soCheck(i){const r=ROUNDS[i];let ok=0;state.so.forEach(function(v,k){if(v===k)ok++;});
  if(ok===r.items.length)state.score++;
  window.soDraw=null;
- G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+soBody(r,true)
+ G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+(r.fig?'<div id="r5fig">'+r.fig(0)+'</div>':'')+soBody(r,true)
   +'<div class="feedback" style="color:'+(ok===r.items.length?'#a5d6a7':'#ffcc80')+';min-height:auto;font-size:13.5px">排對 '+ok+'/'+r.items.length+' 格</div>'
-  +okBox((ok===r.items.length?'':'正確順序由上到下：<br>'+r.items.map(function(t,k){return (k+1)+'　'+t;}).join('<br>')+'<br><br>')+r.fbOk)+'<button class="continue-btn" onclick="record('+i+')">繼續 ›</button>');}
+  +okBox((ok===r.items.length?'':'正確順序由上到下：<br>'+r.items.map(function(t,k){return (k+1)+'　'+t;}).join('<br>')+'<br><br>')+r.fbOk)+'<button class="continue-btn" onclick="record('+i+')">繼續 ›</button>');
+ if(r.fig)r5Play();}
 
 // ── 連連看 ──
 function mtPick(side,k){if(side==='L'){state.mtSel=(state.mtSel===k?null:k);}
@@ -560,19 +585,30 @@ function mtCheck(i){const r=ROUNDS[i];let ok=0;r.left.forEach(function(x){if(sta
  G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+mtBody(r,true)
   +'<div class="feedback" style="color:'+(ok===r.left.length?'#a5d6a7':'#ffcc80')+';min-height:auto;font-size:13.5px">接對 '+ok+'/'+r.left.length+' 條</div>'
   +okBox(ok===r.left.length?r.fbOk:r.fbNo+'<br>'+fix+r.fbOk)
-  +'<button class="continue-btn" onclick="record('+i+')">繼續 ›</button>');
- mtLines();}
+  +'<button class="continue-btn" onclick="record('+i+')">繼續 ›</button>'+'<div id="r6fig"></div>');
+ mtLines();r6Play();}
+// 檢查後：五條路輪播——起火點那環斷，下一環被「沒走成的訊號」擋住、保持完整。
+// 報告 off_ramp 沒有結構化寫停在第幾步，一律停在起火點之後（設計檔有記）。
+function r6Fig(sc){const fire=sc.steps[0].ids[0],nx=sc.steps[1].ids[0];
+ return ringSVG({txt:function(k,L){return L.id===fire?[nm(L),'斷 100',heatColor(100)]:(L.id===nx?[nm(L),'擋住','#5fcf8a']:[nm(L),L.heat]);},
+  ring:function(k,L){return L.id===fire?heatColor(100):(L.id===nx?'#5fcf8a':'var(--rline)');},
+  out:function(k,L){return L.id===fire?14:0;},
+  cap:'<b>'+sc.from+'</b> 倒了，但看到「'+OFF[sc.id]+'」→ 骨牌停在這裡，'+nm(LINKS.filter(function(L){return L.id===nx;})[0])+' 沒倒'});}
+let R6T=null;
+function r6Play(){if(R6T)clearInterval(R6T);const t0=Date.now();let last=-1;
+ R6T=setInterval(function(){const el=document.getElementById('r6fig');if(!el){clearInterval(R6T);R6T=null;return;}
+  const k=Math.floor((Date.now()-t0)/2600)%SCEN.length;if(k!==last){last=k;el.innerHTML=r6Fig(SCEN[k]);}},100);}
 
 // ── 翻牌 ＋ 建構收尾 ──
 function renderFlip(i){const r=ROUNDS[i];
  if(state.fpFor!==i){state.fpFor=i;state.fp=0;state.pl={};state.plSel=null;state.plFor=i;}
  if(state.fp===0){
-   G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+'<div class="round-q t-main" style="font-size:15px">'+r.q+'</div>'
+   G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+'<div class="round-q t-main" style="font-size:15px">'+r.q+'</div>'+(r.fig?r.fig(false):'')
     +'<div class="fp-bets">'+r.bets.map(function(b){return '<button class="fp-bet" onclick="fpBet('+i+',\''+b[0]+'\')">'+b[1]+'</button>';}).join('')+'</div>'
     +btnGive(i));
  }else{fpBuild(i);}}
 function fpBet(i,k){const r=ROUNDS[i];if(k===r.betOk)state.score++;
- G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+r.reveal
+ G.innerHTML=scene(r.sky,r.bg,dots(i)+head(r)+(r.fig?r.fig(true):'')+r.reveal
   +okBox('<span style="color:'+(k===r.betOk?'#a5d6a7':'#ffcc80')+'">'+(k===r.betOk?'你猜對了。':'猜反了——但重點不在猜對。')+'</span><br>'+r.revealTxt)
   +(r.buildTitle?'<button class="continue-btn" onclick="fpNext('+i+')">最後一件事 ›</button>':'<button class="continue-btn" onclick="record('+i+')">繼續 ›</button>'));}
 function fpNext(i){state.fp=1;state.pl={};state.plSel=null;fade(function(){fpBuild(i);});}
