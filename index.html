@@ -50,12 +50,18 @@ body{background:linear-gradient(180deg,#05070a 0%,#0a0e14 40%,#0d1018 100%);min-
 .card.locked:hover{transform:none;border-color:rgba(255,255,255,0.1);box-shadow:none}
 
 .card-sky{height:130px;position:relative;overflow:hidden}
-.card-mtn{position:absolute;bottom:0;left:0;right:0;height:45px}
+.card-mtn{position:absolute;bottom:0;left:0;width:100%;height:45px}
 
 .card-num{position:absolute;top:0.85rem;left:1rem;font-size:12px;letter-spacing:1px;color:rgba(255,255,255,0.7);z-index:3;font-weight:500}
 .card-status{position:absolute;top:0.85rem;right:1rem;font-size:10px;letter-spacing:1px;padding:0.2rem 0.6rem;border-radius:20px;z-index:3;background:rgba(0,0,0,0.35);backdrop-filter:blur(4px)}
 .status-live{color:#a5d6a7;border:1px solid rgba(165,214,167,0.4)}
 .status-soon{color:rgba(255,255,255,0.6);border:1px solid rgba(255,255,255,0.25)}
+
+/* 最新一張：卡片依日期新到舊排，第一張可以玩的自動就是最新的，加新遊戲不用改這裡。其餘的天空壓暗，日期和標籤不受影響 */
+a.card:nth-child(1 of a.card){border-color:#e0a526}
+a.card:nth-child(1 of a.card) .card-title{font-size:26px}
+.card:not(:nth-child(1 of a.card)) .card-sky::after{content:"";position:absolute;inset:0;z-index:1;background:rgba(10,13,19,0.66)}
+@media(min-width:660px){a.card:nth-child(1 of a.card){grid-column:span 2}}
 
 .card-body{padding:1.1rem 1.25rem 1.4rem;background:rgba(15,18,24,0.85);flex:1;display:flex;flex-direction:column}
 .card-title{font-size:19px;font-weight:400;margin-bottom:0.5rem;letter-spacing:0.5px}
