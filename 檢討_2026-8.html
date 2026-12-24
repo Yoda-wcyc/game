@@ -100,7 +100,7 @@ h2{font-size:22px;font-weight:800;line-height:1.4;margin-bottom:12px}
 .replay{margin-top:.9rem}.replay a{font-size:12px;color:rgba(255,255,255,.55);text-decoration:underline;cursor:pointer}
 .credit{font-size:11px;color:rgba(255,255,255,.35);margin-top:1.4rem;line-height:1.6}
 .fade{animation:fd .5s ease both}@keyframes fd{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-</style>
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
 <div id="scene"></div>
 <audio id="bgm" loop preload="auto"><source src="day_one.mp3" type="audio/mpeg"></audio>
 <button id="muteBtn" onclick="toggleMute()" style="position:fixed;top:14px;right:14px;z-index:120;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:16px;cursor:pointer;backdrop-filter:blur(6px)">🔊</button>
@@ -313,5 +313,5 @@ render();
 
 <script>(function(){try{var K='yr_vid',v=localStorage.getItem(K);if(!v){v=Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem(K,v);}var seg=location.pathname.split('/').filter(Boolean).pop()||'home';fetch('https://script.google.com/macros/s/AKfycbwQQ02EzseXtzvHxH3yegvgvQKncv7ReoGaqqsVxzco6cdagOCW13Tr7KlwX2UJtPc7/exec',{method:'POST',body:JSON.stringify({action:'hit',page:decodeURIComponent(seg),path:location.pathname,host:location.hostname,ref:document.referrer,vid:v})});}catch(e){}})();</script>
 <img alt="Yoda" src="https://yoda-research-next.vercel.app/yoda-logo.png" style="position:fixed;right:14px;bottom:12px;height:52px;width:auto;opacity:.5;z-index:9990;pointer-events:none">
-</body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>

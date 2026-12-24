@@ -62,7 +62,7 @@
   #replay{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:30;display:none;
     font-size:13px;color:#8a93a8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);
     border-radius:9999px;padding:8px 18px;cursor:pointer}
-</style>
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
 </head>
 <body>
 <audio id="bgm" loop preload="auto"><source src="day_one.mp3"></audio>
@@ -75,6 +75,7 @@
   <h1>宣傳片</h1>
   <p>按下開始後，用螢幕錄影錄下這支動畫<br>就是一支可以發 FB 的短片（約 35 秒，記得開聲音）。</p>
   <button id="playBtn">▶ 開始播放</button>
+  <p data-yoda-own="short" style="margin-top:28px;font-size:12px;color:#c3cad6"></p>
 </div>
 
 <script>
@@ -147,5 +148,5 @@ document.getElementById('playBtn').onclick=function(){
 <!-- yoda-logo-sig -->
 <img alt="Yoda" src="https://yoda-research-next.vercel.app/yoda-logo.png" style="position:fixed;right:14px;bottom:12px;height:52px;width:auto;opacity:.5;z-index:9990;pointer-events:none">
 <script>(function(){try{var K='yr_vid',v=localStorage.getItem(K);if(!v){v=Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem(K,v);}var seg=location.pathname.split('/').filter(Boolean).pop()||'home';fetch('https://script.google.com/macros/s/AKfycbwQQ02EzseXtzvHxH3yegvgvQKncv7ReoGaqqsVxzco6cdagOCW13Tr7KlwX2UJtPc7/exec',{method:'POST',body:JSON.stringify({action:'hit',page:decodeURIComponent(seg),path:location.pathname,host:location.hostname,ref:document.referrer,vid:v})});}catch(e){}})();</script>
-</body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>
